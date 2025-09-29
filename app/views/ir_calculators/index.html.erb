@@ -1,0 +1,77 @@
+<!-- app/views/ir_calculators/index.html.erb -->
+<%= content_for :title, "IRPF Calculator" %>
+
+<div class="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4">
+  <div class="max-w-3xl w-full bg-white rounded-2xl shadow p-8">
+    <h1 class="text-2xl font-semibold mb-4">Calculadora de Imposto de Renda (Brasil)</h1>
+    <p class="text-sm text-gray-600 mb-6">Usa as faixas oficiais da Receita Federal (2025). Insira valores mensais por padrão.</p>
+
+    <%= form_with url: calculate_path, method: :post, local: true, class: "space-y-4" do %>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Rendimento bruto (R$)</label>
+          <%= text_field_tag :gross, params[:gross], placeholder: "ex: 5000.00", class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Contribuição INSS (R$)</label>
+          <%= text_field_tag :inss, params[:inss], placeholder: "ex: 700.00", class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Dependentes (número)</label>
+          <%= number_field_tag :dependents, params[:dependents] || 0, min: 0, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Outras deduções (R$)</label>
+          <%= text_field_tag :other_deductions, params[:other_deductions], placeholder: "medicamentos, educação, pensão etc", class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-sm font-medium text-gray-700">Modo</label>
+          <div class="mt-1 space-x-4">
+            <label class="inline-flex items-center">
+              <%= radio_button_tag :mode, "monthly", (params[:mode] != "annual") %>
+              <span class="ml-2 text-sm">Mensal (IRRF)</span>
+            </label>
+            <label class="inline-flex items-center ml-6">
+              <%= radio_button_tag :mode, "annual", params[:mode] == "annual" %>
+              <span class="ml-2 text-sm">Anual (valores anuais)</span>
+            </label>
+            <p class="text-xs text-gray-500 mt-1">Se escolher "Anual", passe os valores anuais (rendimento, INSS, deduções).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4">
+        <%= submit_tag "Calcular", class: "px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600" %>
+      </div>
+    <% end %>
+
+    <% if defined?(@result) && @result.present? %>
+      <div class="mt-6 bg-gray-50 p-4 rounded-lg border">
+        <h2 class="text-lg font-medium">Resultado</h2>
+        <div class="mt-3 space-y-2 text-sm text-gray-800">
+          <% if @result[:mode] == :monthly %>
+            <p><strong>Rendimento bruto:</strong> R$ <%= @result[:gross] %> / mês</p>
+            <p><strong>INSS:</strong> R$ <%= @result[:inss] %> / mês</p>
+            <p><strong>Base de cálculo:</strong> R$ <%= @result[:taxable_base] %></p>
+            <p><strong>Alíquota aplicada:</strong> <%= (@result[:rate] * 100).to_s %> %</p>
+            <p><strong>Parcela a deduzir:</strong> R$ <%= @result[:deduction] %></p>
+            <p class="mt-2 text-lg"><strong>Imposto (mensal):</strong> R$ <%= @result[:tax] %></p>
+            <p><strong>Rendimento líquido (após INSS e IR):</strong> R$ <%= @result[:net_after_tax] %></p>
+          <% else %>
+            <p><strong>Rendimento bruto anual:</strong> R$ <%= @result[:gross_annual] %></p>
+            <p><strong>INSS anual:</strong> R$ <%= @result[:inss_annual] %></p>
+            <p><strong>Base de cálculo anual:</strong> R$ <%= @result[:taxable_base] %></p>
+            <p><strong>Alíquota aplicada:</strong> <%= (@result[:rate] * 100).to_s %> %</p>
+            <p><strong>Parcela a deduzir:</strong> R$ <%= @result[:deduction] %></p>
+            <p class="mt-2 text-lg"><strong>Imposto (anual):</strong> R$ <%= @result[:tax_annual] %></p>
+            <p><strong>Rendimento líquido anual (após INSS e IR):</strong> R$ <%= @result[:net_after_tax_annual] %></p>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
